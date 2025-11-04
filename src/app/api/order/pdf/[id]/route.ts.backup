@@ -1,0 +1,50 @@
+// Paste kode .tsx baru Anda di sini
+import { NextRequest, NextResponse } from 'next/server'
+import { db } from '@/lib/db'
+import jsPDF from 'jspdf'
+
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params
+    
+    const order = await db.order.findUnique({
+      where: { id },
+      include: {
+        pihakKetiga: true,
+        programKegiatan: true,
+        opd: true,
+        pejabatTeknis: true,
+        pengurusBarang: true,
+        kepalaOpd: true
+      }
+    })
+
+    if (!order) {
+      return NextResponse.json(
+        { error: 'Order not found' },
+        { status: 404 }
+      )
+    }
+
+    // Logic PDF generation baru Anda
+    const pdf = new jsPDF()
+    
+    // ... implementasi PDF baru Anda
+    
+    return new NextResponse(pdf.output('arraybuffer'), {
+      headers: {
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': `attachment; filename="order-${order.nomorOrder}.pdf"`
+      }
+    })
+  } catch (error) {
+    console.error('Error generating PDF:', error)
+    return NextResponse.json(
+      { error: 'Failed to generate PDF' },
+      { status: 500 }
+    )
+  }
+}

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Test BASTB Print</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .test-button {
+            background: #3b82f6;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px;
+        }
+        .test-button:hover {
+            background: #2563eb;
+        }
+        .info {
+            background: #f0f9ff;
+            border: 1px solid #0ea5e9;
+            border-radius: 6px;
+            padding: 16px;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 Test BASTB Print Functionality</h1>
+    
+    <div class="info">
+        <h3>📋 Testing Instructions:</h3>
+        <ol>
+            <li>Click the button below to test BASTB generation</li>
+            <li>A new window should open with the BASTB document</li>
+            <li>The print dialog should appear automatically</li>
+            <li>You can save as PDF or print to a physical printer</li>
+        </ol>
+    </div>
+
+    <button class="test-button" onclick="testBASTBPrint()">
+        🖨️ Test BASTB Print/Download
+    </button>
+
+    <div class="info">
+        <h3>🔧 What's Fixed:</h3>
+        <ul>
+            <li>✅ Fixed API route parameter handling (Next.js 15 compatibility)</li>
+            <li>✅ Replaced complex Puppeteer with HTML + browser print</li>
+            <li>✅ Fixed undefined variable in HTML template</li>
+            <li>✅ Improved error handling and user feedback</li>
+            <li>✅ Added proper cleanup for temporary URLs</li>
+        </ul>
+    </div>
+
+    <script>
+        async function testBASTBPrint() {
+            try {
+                console.log('Testing BASTB generation...');
+                
+                const response = await fetch('/api/bastb/cmhenttcp0001oni4cw5hkt23/pdf', {
+                    method: 'POST'
+                });
+
+                if (response.ok) {
+                    const htmlContent = await response.text();
+                    console.log('HTML content received, length:', htmlContent.length);
+                    
+                    // Create a blob from the HTML content
+                    const blob = new Blob([htmlContent], { type: 'text/html' });
+                    const url = URL.createObjectURL(blob);
+                    
+                    // Open in new window for printing
+                    const newWindow = window.open(url, '_blank');
+                    
+                    if (!newWindow) {
+                        alert('Popup blocked! Please allow popups for this site.');
+                        // Fallback: download the file
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = 'BASTB-test.html';
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        setTimeout(() => URL.revokeObjectURL(url), 100);
+                    } else {
+                        console.log('New window opened successfully');
+                        // Wait for the window to load, then trigger print
+                        newWindow.onload = () => {
+                            console.log('Window loaded, triggering print in 1 second...');
+                            setTimeout(() => {
+                                newWindow.print();
+                                // Clean up after printing
+                                newWindow.onafterprint = () => {
+                                    console.log('Print dialog closed, cleaning up...');
+                                    newWindow.close();
+                                    URL.revokeObjectURL(url);
+                                };
+                            }, 1000);
+                        };
+                    }
+                } else {
+                    const error = await response.json();
+                    console.error('Error response:', error);
+                    alert('Failed to generate BASTB: ' + (error.error || 'Unknown error'));
+                }
+            } catch (error) {
+                console.error('Error testing BASTB:', error);
+                alert('Error testing BASTB generation: ' + error.message);
+            }
+        }
+    </script>
+</body>
+</html>

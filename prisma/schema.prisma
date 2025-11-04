@@ -1,0 +1,333 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Pemda {
+  id        String   @id @default(cuid())
+  nama      String
+  alamat    String?
+  provinsi  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  opds      Opd[]
+
+  @@map("pemda")
+}
+
+model Opd {
+  id         String    @id @default(cuid())
+  nama       String
+  alamat     String?
+  kepalaNama String?
+  kepalaNip  String?
+  pemdaId    String
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  email      String?
+  telepon    String?
+  pemda      Pemda     @relation(fields: [pemdaId], references: [id], onDelete: Cascade)
+  orders     Order[]
+  pegawais   Pegawai[]
+
+  @@map("opd")
+}
+
+model Pegawai {
+  id                       String         @id @default(cuid())
+  nama                     String
+  nip                      String?
+  jabatan                  String
+  opdId                    String
+  telepon                  String?
+  email                    String?
+  alamat                   String?
+  createdAt                DateTime       @default(now())
+  updatedAt                DateTime       @updatedAt
+  bastbsAsKepalaOpd        Bastb[]        @relation("BastbKepalaOpd")
+  bastbsAsPejabatTeknis    Bastb[]        @relation("BastbPejabatTeknis")
+  ordersAsKepalaOpd        Order[]        @relation("OrderKepalaOpd")
+  ordersAsPengurusBarang   Order[]        @relation("OrderPengurusBarang")
+  ordersAsPejabatTeknis    Order[]        @relation("OrderPejabatTeknis")
+  opd                      Opd            @relation(fields: [opdId], references: [id], onDelete: Cascade)
+  suratTagihansAsKepalaOpd SuratTagihan[] @relation("SuratTagihanKepalaOpd")
+
+  @@map("pegawai")
+}
+
+model PihakKetiga {
+  id              String         @id @default(cuid())
+  namaPerusahaan  String
+  namaPimpinan    String?
+  jabatanPimpinan String?
+  alamat          String?
+  npwp            String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  bastbsAsPihak2  Bastb[]        @relation("BastbPihak2")
+  bastbsAsPihak1  Bastb[]        @relation("BastbPihak1")
+  kuitansis       Kuitansi[]
+  notas           Nota[]
+  orders          Order[]
+  rekeningBanks   RekeningBank[]
+  spbys           Spby[]
+  suratTagihans   SuratTagihan[]
+
+  @@map("pihak_ketiga")
+}
+
+model RekeningBank {
+  id            String      @id @default(cuid())
+  namaRekening  String
+  nomorRekening String
+  bank          String?
+  pihakKetigaId String
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  pihakKetiga   PihakKetiga @relation(fields: [pihakKetigaId], references: [id], onDelete: Cascade)
+
+  @@map("rekening_bank")
+}
+
+model ProgramKegiatan {
+  id                String         @id @default(cuid())
+  namaKegiatan      String
+  namaRekening      String
+  kodeRekening      String
+  anggaranInduk     Float          @default(0)
+  anggaranPerubahan Float          @default(0)
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  orders            Order[]
+  userKegiatans     UserKegiatan[]
+
+  @@map("program_kegiatan")
+}
+
+model Order {
+  id                      String           @id @default(cuid())
+  nomorOrder              String
+  tanggal                 DateTime
+  pihakKetigaId           String?
+  alamatCv                String?
+  programKegiatanId       String?
+  uraianBelanja           String
+  totalHarga              Float
+  persentasePph           Float            @default(0)
+  nilaiPph                Float            @default(0)
+  persentasePpn           Float            @default(0)
+  nilaiPpn                Float            @default(0)
+  jumlahHargaSetelahPajak Float
+  opdId                   String?
+  pejabatTeknisId         String?
+  pengurusBarangId        String?
+  kepalaOpdId             String?
+  statusRealisasi         String           @default("pending")
+  items                   String?
+  createdAt               DateTime         @default(now())
+  updatedAt               DateTime         @updatedAt
+  pajakRecords            PajakRecord[]
+  bastbs                  Bastb[]
+  notas                   Nota[]
+  kepalaOpd               Pegawai?         @relation("OrderKepalaOpd", fields: [kepalaOpdId], references: [id])
+  pengurusBarang          Pegawai?         @relation("OrderPengurusBarang", fields: [pengurusBarangId], references: [id])
+  pejabatTeknis           Pegawai?         @relation("OrderPejabatTeknis", fields: [pejabatTeknisId], references: [id])
+  opd                     Opd?             @relation(fields: [opdId], references: [id])
+  programKegiatan         ProgramKegiatan? @relation(fields: [programKegiatanId], references: [id])
+  pihakKetiga             PihakKetiga?     @relation(fields: [pihakKetigaId], references: [id])
+  suratTagihans           SuratTagihan[]
+
+  @@map("order")
+}
+
+model Bastb {
+  id              String         @id @default(cuid())
+  nomorBastb      String
+  tanggal         DateTime
+  orderId         String
+  pihak1Id        String
+  pihak2Id        String?
+  pejabatTeknisId String?
+  kepalaOpdId     String?
+  rincianBarang   String?
+  status          String         @default("draft")
+  terbilang       String?
+  keteranganPajak String?
+  total           Float?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  kepalaOpd       Pegawai?       @relation("BastbKepalaOpd", fields: [kepalaOpdId], references: [id])
+  pejabatTeknis   Pegawai?       @relation("BastbPejabatTeknis", fields: [pejabatTeknisId], references: [id])
+  pihak2          PihakKetiga?   @relation("BastbPihak2", fields: [pihak2Id], references: [id])
+  pihak1          PihakKetiga    @relation("BastbPihak1", fields: [pihak1Id], references: [id])
+  order           Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  suratTagihans   SuratTagihan[]
+
+  @@map("bastb")
+}
+
+model Nota {
+  id            String         @id @default(cuid())
+  tanggal       DateTime
+  nomorNota     String
+  pihakKetigaId String?
+  rincianBarang String?
+  jumlahTotal   Float
+  orderId       String?
+  filePath      String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  order         Order?         @relation(fields: [orderId], references: [id])
+  pihakKetiga   PihakKetiga?   @relation(fields: [pihakKetigaId], references: [id])
+  suratTagihans SuratTagihan[]
+
+  @@map("nota")
+}
+
+model SuratTagihan {
+  id               String      @id @default(cuid())
+  tanggal          DateTime
+  orderId          String
+  notaId           String?
+  bastbId          String?
+  kepalaOpdId      String?
+  uraian           String?
+  jumlahTagihan    Float
+  noRekeningTujuan String?
+  pihakKetigaId    String
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  spbys            Spby[]
+  pihakKetiga      PihakKetiga @relation(fields: [pihakKetigaId], references: [id])
+  kepalaOpd        Pegawai?    @relation("SuratTagihanKepalaOpd", fields: [kepalaOpdId], references: [id])
+  bastb            Bastb?      @relation(fields: [bastbId], references: [id])
+  nota             Nota?       @relation(fields: [notaId], references: [id])
+  order            Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("surat_tagihan")
+}
+
+model Spby {
+  id               String       @id @default(cuid())
+  nomorSpby        String
+  tanggal          DateTime
+  suratTagihanId   String
+  keterangan       String?
+  jumlahPembayaran Float
+  pihakBayarId     String
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  kuitansis        Kuitansi[]
+  pihakBayar       PihakKetiga  @relation(fields: [pihakBayarId], references: [id])
+  suratTagihan     SuratTagihan @relation(fields: [suratTagihanId], references: [id], onDelete: Cascade)
+
+  @@map("spby")
+}
+
+model Kuitansi {
+  id              String      @id @default(cuid())
+  nomorKuitansi   String
+  tanggal         DateTime
+  spbyId          String
+  uraian          String?
+  jumlah          Float
+  diterimaDari    String?
+  untukPembayaran String?
+  pihakKetigaId   String
+  filePath        String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  pihakKetiga     PihakKetiga @relation(fields: [pihakKetigaId], references: [id])
+  spby            Spby        @relation(fields: [spbyId], references: [id], onDelete: Cascade)
+
+  @@map("kuitansi")
+}
+
+model UserGrup {
+  id         String   @id @default(cuid())
+  namaGrup   String
+  keterangan String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  users      User[]
+
+  @@map("user_grup")
+}
+
+model UserKegiatan {
+  id                String           @id @default(cuid())
+  namaKegiatan      String
+  keterangan        String?
+  programKegiatanId String?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  programKegiatan   ProgramKegiatan? @relation(fields: [programKegiatanId], references: [id])
+  users             User[]
+
+  @@map("user_kegiatan")
+}
+
+model User {
+  id             String        @id @default(cuid())
+  email          String        @unique
+  password       String
+  name           String
+  nip            String?
+  userGrupId     String?
+  userKegiatanId String?
+  isActive       Boolean       @default(true)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  userKegiatan   UserKegiatan? @relation(fields: [userKegiatanId], references: [id])
+  userGrup       UserGrup?     @relation(fields: [userGrupId], references: [id])
+
+  @@map("users")
+}
+
+model ArsipDokumen {
+  id           String   @id @default(cuid())
+  jenisDokumen String
+  dokumenId    String
+  filePath     String
+  fileName     String
+  fileSize     Int?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("arsip_dokumen")
+}
+
+model RekeningKoran {
+  id         String   @id @default(cuid())
+  tanggal    DateTime
+  keterangan String
+  jumlah     Float
+  tipe       String
+  saldo      Float?
+  filePath   String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@map("rekening_koran")
+}
+
+model PajakRecord {
+  id                String   @id @default(cuid())
+  orderId           String
+  jenisPajak        String   // "PPH" atau "PPN"
+  persentase        Float
+  nilaiSebelumPajak Float   // Total harga sebelum pajak
+  nilaiPajak        Float   // Nilai pajak yang dipotong/ditambahkan
+  nilaiSetelahPajak Float   // Total harga setelah pajak
+  tanggal           DateTime @default(now())
+  keterangan        String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  order             Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("pajak_record")
+}
